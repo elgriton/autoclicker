@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Автокликер</string>
+    <string name="accessibility_description">Показывает панель управления и выполняет нажатия по выбранной точке с заданным интервалом.</string>
+</resources>
