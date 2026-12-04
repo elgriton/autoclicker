@@ -48,6 +48,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val preferences = getSharedPreferences("app_usage", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val firstLaunch = preferences.getLong("first_launch_at", 0L).let { saved ->
+            if (saved == 0L) {
+                preferences.edit().putLong("first_launch_at", now).apply()
+                now
+            } else saved
+        }
+        val showCoffeeButton = now - firstLaunch >= 3L * 24 * 60 * 60 * 1000
         val resultFilter = IntentFilter().apply {
             addAction(ClickerAccessibilityService.ACTION_SHOWN)
             addAction(ClickerAccessibilityService.ACTION_SHOW_FAILED)
@@ -63,6 +72,10 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = Color(0xFFF5F7FB)) {
                     WelcomeScreen(
                         onStart = { startOverlay() },
+                        showCoffeeButton = showCoffeeButton,
+                        onDonate = {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://yoomoney.ru/fundraise/1LSEMPRC19P.261130")))
+                        },
                         onAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                         onOverlayPermission = {
                             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -141,7 +154,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun WelcomeScreen(onStart: () -> Unit, onAccessibility: () -> Unit, onOverlayPermission: () -> Unit) {
+private fun WelcomeScreen(onStart: () -> Unit, showCoffeeButton: Boolean, onDonate: () -> Unit, onAccessibility: () -> Unit, onOverlayPermission: () -> Unit) {
     var showHelp by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(76.dp).background(Color(0xFF1769E0), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
@@ -154,6 +167,18 @@ private fun WelcomeScreen(onStart: () -> Unit, onAccessibility: () -> Unit, onOv
         Spacer(Modifier.height(32.dp))
         Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) { Text("Запустить", fontSize = 17.sp) }
         Spacer(Modifier.height(12.dp))
+        if (showCoffeeButton) {
+            Button(
+                onClick = onDonate,
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE8EF), contentColor = Color(0xFFC2185B))
+            ) {
+                Text("♥", fontSize = 21.sp)
+                Spacer(Modifier.width(8.dp))
+                Text("Угостить автора кофе")
+            }
+            Spacer(Modifier.height(4.dp))
+        }
         TextButton(onClick = { showHelp = true }) { Text("Настроить разрешения") }
     }
     if (showHelp) AlertDialog(
